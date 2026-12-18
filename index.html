@@ -167,6 +167,31 @@ mark{background:var(--hint);color:var(--hintink);border-radius:3px;padding:0 2px
 @media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:480px){.panel{grid-template-columns:minmax(0,1fr)}.tl li{grid-template-columns:minmax(0,1fr);gap:0}}
 @media(prefers-reduced-motion:no-preference){.bar i,.hbar i,.pbar i{transition:width .4s ease}}
+
+/* full post-test review */
+.result-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:22px 0 0}
+.result-stat{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--soft);overflow-wrap:anywhere}
+.result-stat span{font-size:14px;font-weight:600;color:var(--mute)}.result-stat strong{font-size:clamp(24px,4vw,32px);line-height:1.2}
+.rs-correct strong{color:var(--ok)}.rs-incorrect strong{color:var(--red)}
+.review-topics{margin-top:28px;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
+.review-topics h3{font-size:20px;line-height:1.2;margin:0 0 14px}
+.review-topic+.review-topic{margin-top:12px}.review-topic>div:first-child{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:14px;margin-bottom:6px}.review-topic span{color:var(--mute);white-space:nowrap}
+.review-section{margin-top:32px}.review-section h2{font-size:26px;margin-bottom:8px}
+.review-filters{margin-top:16px}.review-filter{min-height:42px;padding:7px 11px;font-size:14px}.review-filter[aria-pressed=true]{border-color:var(--act);background:var(--act);color:#fff}.review-filter-count{font-weight:800}
+.review-count{margin:10px 0 0}.review-list{display:grid;gap:14px;margin-top:16px}
+.rlist .review-card{border:1px solid var(--line);border-radius:16px;padding:18px;overflow-wrap:anywhere}
+.rlist .review-card.correct{border-left:4px solid var(--ok)}.rlist .review-card.incorrect{border-left:4px solid var(--red)}.rlist .review-card.unanswered{border-left:4px solid var(--mute)}
+.review-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}.review-heading .tag{margin:0}
+.review-status{font-size:13px;font-weight:800;padding:3px 9px;border-radius:99px;background:var(--soft);color:var(--mute)}
+.review-status.correct{background:var(--okbg);color:var(--ok)}.review-status.incorrect{background:var(--badbg);color:var(--red)}
+.review-answers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.review-answer{display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:10px;background:var(--soft);border:1px solid var(--line)}
+.review-answer span,.review-answer small{font-size:13px;color:var(--mute)}.review-answer strong{font-size:16px;line-height:1.4}
+.review-answer.correct{background:var(--okbg);border-color:var(--ok)}.review-answer.incorrect{background:var(--badbg);border-color:var(--red)}
+.review-explanation{font-size:15px;margin-top:12px}.review-explanation>strong{display:block;margin-bottom:3px}.rlist .review-explanation p{color:var(--mute)}
+.review-update{margin-top:10px!important}
+@media(max-width:560px){.result-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.review-answers{grid-template-columns:1fr}.rlist .review-card{padding:14px}.review-topics{padding:14px}}
+
 </style>
 </head>
 <body class="home">
@@ -840,7 +865,7 @@ function renderHome(){
     '<div class="row"><a class="btn" href="#chapter-'+c+'">Notes</a><button class="btn pri" type="button" data-act="quick" data-c="'+c+'">Practise</button></div></article>'}).join('');
   const mi=QS.filter(q=>missed(q.id)).length;
   $('#tools').innerHTML=
-   '<div class="tool mock"><h3>Mock test</h3><p>24 questions from all five chapters, 45 minutes, 18 needed to pass — just like the real test. Hints appear in your results.</p><div class="row"><button class="btn" type="button" data-act="mock">Start a mock test</button></div></div>'+
+   '<div class="tool mock"><h3>Mock test</h3><p>24 questions from all five chapters, 45 minutes, 18 needed to pass — just like the real test. Review every answer, explanation and memory hint in your results.</p><div class="row"><button class="btn" type="button" data-act="mock">Start a mock test</button></div></div>'+
    '<div class="tool"><div class="num">'+mi+'</div><h3>Questions to review</h3><p>'+(mi?'Questions you got wrong last time. Go through them again with their hints until they stick.':'Nothing to review yet. Questions you get wrong will collect here.')+'</p><div class="row"><button class="btn pri" type="button" data-act="mistakes"'+(mi?'':' disabled')+'>Review mistakes</button></div></div>'+
    '<div class="tool"><h3>Mixed practice</h3><p>20 random questions from every chapter, with hints after each answer.</p><div class="row"><button class="btn pri" type="button" data-act="mixed">Practise 20 mixed</button></div></div>';
 }
@@ -933,21 +958,65 @@ function check(){const q=BY[Q.ids[Q.i]];if(Q.picks[Q.i].length!==ansArr(q).lengt
 function next(){if(!Q)return;if(Q.mode!=='mock'&&!Q.done[Q.i])return;if(Q.i<Q.ids.length-1){Q.i++;renderQ();scrollTo({top:0})}else finish()}
 function finish(){if(!Q||Q.fin)return;clearInterval(tick);
   if(Q.mode==='mock'){Q.score=0;Q.ids.forEach((id,i)=>{const ok=correct(BY[id],Q.picks[i]);if(ok)Q.score++;record(id,ok);Q.done[i]=true});save()}
-  Q.fin=true;renderResults();scrollTo({top:0})}
+  Q.finishedAt=Date.now();Q.fin=true;renderResults();scrollTo({top:0})}
+function reviewFilter(filter){
+  if(!Q||!Q.fin)return;
+  const allowed=['all','correct','incorrect','unanswered','missed'];
+  Q.reviewFilter=allowed.includes(filter)?filter:'all';
+  const list=$('#reviewList');if(!list)return;
+  let shown=0;
+  list.querySelectorAll('[data-review-status]').forEach(card=>{
+    const status=card.dataset.reviewStatus;
+    const visible=Q.reviewFilter==='all'||Q.reviewFilter===status||(Q.reviewFilter==='missed'&&status!=='correct');
+    card.hidden=!visible;if(visible)shown++;
+  });
+  $('#reviewFilters').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===Q.reviewFilter)));
+  $('#reviewCount').textContent='Showing '+shown+' of '+list.children.length+' questions';
+  $('#reviewEmpty').hidden=shown!==0;
+}
 function renderResults(){
   const mock=Q.mode==='mock',n=mock?Q.ids.length:Q.done.filter(Boolean).length;
-  const rows=Q.ids.map((id,i)=>({q:BY[id],pk:Q.picks[i],d:Q.done[i]})).filter(r=>r.d);
-  const wrong=rows.filter(r=>!correct(r.q,r.pk));
-  const need=Math.ceil(Q.ids.length*.75),pass=Q.score>=need;
-  const you=r=>r.pk.length?r.pk.map(i=>r.q.o[i]).join(' and '):'No answer';
+  const rows=Q.ids.map((id,i)=>{
+    const q=BY[id],pk=Q.picks[i];
+    return {q,pk,d:Q.done[i],num:i+1,status:correct(q,pk)?'correct':pk.length?'incorrect':'unanswered'};
+  }).filter(r=>r.d);
+  const right=rows.filter(r=>r.status==='correct');
+  const incorrect=rows.filter(r=>r.status==='incorrect');
+  const unanswered=rows.filter(r=>r.status==='unanswered');
+  const wrong=rows.filter(r=>r.status!=='correct');
+  const need=Math.ceil(Q.ids.length*.75),pass=Q.score>=need,pct=n?Math.round(100*Q.score/n):0;
+  const label={correct:'Correct',incorrect:'Incorrect',unanswered:'Unanswered'};
+  const you=r=>r.pk.length?r.pk.map(i=>r.q.o[i]).join(' and '):'No answer selected';
+  const topics=[1,2,3,4,5].map(c=>{
+    const group=rows.filter(r=>r.q.c===c);
+    return {c,total:group.length,correct:group.filter(r=>r.status==='correct').length};
+  }).filter(t=>t.total);
+  const stats=(title,value,cls='')=>'<div class="result-stat '+cls+'"><span>'+title+'</span><strong>'+value+'</strong></div>';
+  const filter=(id,title,count)=>'<button class="btn review-filter" type="button" data-act="review-filter" data-filter="'+id+'" aria-controls="reviewList" aria-pressed="false">'+title+' <span class="review-filter-count">'+count+'</span></button>';
   $('#quiz').innerHTML='<div class="res"><p class="crumb">'+esc(Q.label)+' · results</p>'+
-   '<div class="score"><b>'+Q.score+' / '+n+'</b>'+(mock?'<span class="verdict '+(pass?'pass':'fail')+'">'+(pass?'Pass':'Not a pass yet')+' — you need '+need+' to pass</span>':'<span class="verdict">'+(n?Math.round(100*Q.score/n):0)+'% correct</span>')+'</div>'+
-   (mock&&Q.end&&Date.now()>=Q.end?'<p class="meta">Time ran out — unanswered questions count as wrong.</p>':'')+
-   '<div class="row" style="margin-top:18px">'+(wrong.length?'<button class="btn pri" type="button" data-act="redo">Practise the '+wrong.length+' I missed</button>':'')+
-   (mock?'<button class="btn'+(wrong.length?'':' pri')+'" type="button" data-act="mock">Another mock test</button>':'')+'<a class="btn" href="#">Dashboard</a></div>'+
-   (wrong.length?'<h2 style="margin-top:32px;font-size:24px">Questions to learn, with hints</h2><ul class="rlist">'+wrong.map(r=>'<li><p class="q">'+esc(r.q.q)+'</p><p class="you">Your answer: '+esc(you(r))+'</p><p class="ans">Correct answer: '+esc(ansText(r.q))+'</p><div class="hintbox"><b>Memory hint</b>'+esc(r.q.h)+'</div>'+(r.q.e?'<p class="meta" style="margin-top:6px">'+esc(r.q.e)+'</p>':'')+'</li>').join('')+'</ul>':'<p class="msg" style="margin-top:24px">No mistakes — well done. Questions you get right twice in a row count as mastered.</p>')+
-   '</div>';
+    '<h2>Test summary</h2>'+
+    '<div class="score"><b>'+Q.score+' / '+n+'</b><span class="verdict '+(mock?(pass?'pass':'fail'):'')+'">'+(mock?(pass?'Pass':'Not a pass yet')+' · '+pct+'%':pct+'% correct')+'</span></div>'+
+    (mock?'<p class="meta">Pass mark: '+need+' of '+n+' (75%). '+(pass?'Keep practising to retain what you know.':'Revise the missed questions and try another mock test.')+'</p>':'')+
+    (mock&&Q.end&&(Q.finishedAt||Date.now())>=Q.end?'<p class="meta">Time ran out — unanswered questions count as wrong.</p>':'')+
+    '<div class="result-stats" aria-label="Result breakdown">'+stats('Correct',right.length,'rs-correct')+stats('Incorrect',incorrect.length,'rs-incorrect')+stats('Unanswered',unanswered.length,'rs-unanswered')+stats('Accuracy',pct+'%')+'</div>'+
+    '<div class="row" style="margin-top:18px">'+(wrong.length?'<button class="btn pri" type="button" data-act="redo">Practise the '+wrong.length+' I missed</button>':'')+
+    (mock?'<button class="btn'+(wrong.length?'':' pri')+'" type="button" data-act="mock">Another mock test</button>':'')+'<a class="btn" href="#">Dashboard</a></div>'+
+    (topics.length?'<section class="review-topics"><h3>Performance by chapter</h3>'+topics.map(t=>'<div class="review-topic"><div><strong>Chapter '+t.c+' · '+esc(CH[t.c])+'</strong><span>'+t.correct+' / '+t.total+' correct</span></div><div class="bar" role="img" aria-label="'+Math.round(100*t.correct/t.total)+'% correct"><i style="width:'+100*t.correct/t.total+'%"></i></div></div>').join('')+'</section>':'')+
+    '<section class="review-section" aria-labelledby="reviewTitle"><h2 id="reviewTitle">Full answer review</h2><p class="meta">Compare your answers with the correct ones, read the explanation and use the memory hint to learn each fact.</p>'+
+    '<div id="reviewFilters" class="row review-filters" role="group" aria-label="Filter reviewed questions">'+filter('all','All',rows.length)+filter('missed','Missed',wrong.length)+filter('correct','Correct',right.length)+filter('incorrect','Incorrect',incorrect.length)+filter('unanswered','Unanswered',unanswered.length)+'</div>'+
+    '<p class="meta review-count" id="reviewCount" aria-live="polite"></p>'+
+    '<p class="msg" id="reviewEmpty" hidden>No questions in this category.</p>'+
+    '<ol class="rlist review-list" id="reviewList">'+rows.map(r=>
+      '<li class="review-card '+r.status+'" data-review-status="'+r.status+'"><div class="review-heading"><span class="tag">Question '+r.num+' · Chapter '+r.q.c+'</span><span class="review-status '+r.status+'">'+label[r.status]+'</span></div>'+
+      '<p class="q">'+esc(r.q.q)+'</p>'+
+      '<div class="review-answers"><div class="review-answer '+r.status+'"><span>Your answer</span><strong>'+esc(you(r))+'</strong>'+(r.pk.length&&r.pk.length<ansArr(r.q).length?'<small>'+r.pk.length+' of '+ansArr(r.q).length+' choices selected</small>':'')+'</div>'+
+      '<div class="review-answer correct"><span>Correct answer'+(ansArr(r.q).length>1?'s':'')+'</span><strong>'+esc(ansText(r.q))+'</strong></div></div>'+
+      (r.q.e?'<div class="review-explanation"><strong>Why this is correct</strong><p>'+esc(r.q.e)+'</p></div>':'')+
+      '<div class="hintbox"><b>Memory hint</b>'+esc(r.q.h)+'</div>'+
+      (r.q.n?'<p class="meta review-update"><strong>Since the handbook:</strong> '+esc(r.q.n)+'</p>':'')+
+      '</li>').join('')+'</ol></section></div>';
   Q.wrong=wrong.map(r=>r.q.id);
+  reviewFilter(Q.reviewFilter||'all');
 }
 
 // ---------- search ----------
@@ -997,6 +1066,7 @@ document.addEventListener('click',e=>{
   else if(a==='mixed')startQuiz('practice',ids(shuffle(QS).slice(0,20)),'Mixed practice');
   else if(a==='mock')startQuiz('mock',ids(shuffle(QS).slice(0,24)),'Mock test');
   else if(a==='redo'&&Q&&Q.wrong)startQuiz('practice',shuffle(Q.wrong),'Missed questions');
+  else if(a==='review-filter'&&Q&&Q.fin)reviewFilter(b.dataset.filter);
   else if(a==='hint'&&Q){Q.hint[Q.i]=true;renderQ()}
   else if(a==='check')check();
   else if(a==='next')next();
